@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>CyberGuard</title>
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='80' font-size='80' text-anchor='middle' fill='%232ecc71'%3E🛡️%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Меню -->
+        <nav class="main-menu">
+            <button data-tab="profile" class="menu-btn active"><i class="fas fa-user"></i> Аккаунт</button>
+            <button data-tab="learn" class="menu-btn"><i class="fas fa-graduation-cap"></i> Обучение</button>
+            <button data-tab="levels" class="menu-btn"><i class="fas fa-gamepad"></i> Уровни</button>
+            <button data-tab="progress" class="menu-btn"><i class="fas fa-chart-line"></i> Прогресс</button>
+            <button data-tab="leaderboard" class="menu-btn"><i class="fas fa-trophy"></i> Лидеры</button>
+            <button data-tab="about" class="menu-btn"><i class="fas fa-info-circle"></i> О нас</button>
+            <button id="adminTabBtn" data-tab="admin" class="menu-btn" style="display: none;"><i
+                    class="fas fa-user-cog"></i> Admin</button>
+            <button id="quickThemeToggle" class="menu-btn theme-switch-btn" title="Сменить тему">
+                <i class="fas fa-moon"></i> <span>Тёмная</span>
+            </button>
+        </nav>
+
+        <main class="content">
+            <!-- ========== АДМИН-ПАНЕЛЬ ========== -->
+            <div id="admin" class="tab-content">
+                <div class="admin-header">
+                    <h2><i class="fas fa-user-cog"></i> Панель администратора</h2>
+                    <div class="admin-controls">
+                        <div class="search-wrapper">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" id="adminSearchInput" placeholder="Поиск по имени или email...">
+                        </div>
+                        <button id="refreshUsersBtn" class="small-btn"><i class="fas fa-sync-alt"></i> Обновить</button>
+                    </div>
+                </div>
+                <div id="usersList" class="users-list">
+                    <div class="loading">Загрузка пользователей...</div>
+                </div>
+            </div>
+
+            <!-- ========== АККАУНТ (СТИЛЬНОЕ ОФОРМЛЕНИЕ) ========== -->
+            <div id="profile" class="tab-content active">
+                <div class="profile-card premium-profile">
+                    <!-- Аватар и выбор -->
+                    <div class="profile-avatar-area">
+                        <div class="avatar-large-wrapper">
+                            <div class="avatar-preview-large" id="avatarPreview">🧑</div>
+                            <label for="avatarUpload" class="avatar-upload-btn" id="avatarUploadLabel"
+                                style="display: none;">
+                                <i class="fas fa-camera"></i> Загрузить
+                            </label>
+                            <input type="file" id="avatarUpload" accept="image/png, image/jpeg, image/jpg, image/gif"
+                                style="display: none;">
+                        </div>
+                        <div class="avatar-selector">
+                            <p>Выберите аватар или загрузите свой</p>
+                            <div class="avatar-options" id="avatarOptions">
+                                <span data-avatar="🧑">🧑</span><span data-avatar="🛡️">🛡️</span><span
+                                    data-avatar="🐈">🐈</span>
+                                <span data-avatar="🦸">🦸</span><span data-avatar="🤖">🤖</span><span
+                                    data-avatar="🦊">🦊</span>
+                                <span data-avatar="🐨">🐨</span><span data-avatar="⭐">⭐</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Основная форма -->
+                    <div class="profile-form">
+                        <div class="form-group">
+                            <label><i class="fas fa-user"></i> Имя пользователя</label>
+                            <input type="text" id="profileName" placeholder="Как вас называть?" maxlength="30" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-envelope"></i> Email</label>
+                            <input type="email" id="profileEmail" readonly disabled
+                                style="background: rgba(0,0,0,0.2); cursor: default;">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-palette"></i> Фоновый эффект</label>
+                            <div class="background-switch">
+                                <button type="button" class="bg-option" data-bg="default" disabled>🌄
+                                    Стандартный</button>
+                                <button type="button" class="bg-option" data-bg="particles" disabled>✨ Частицы</button>
+                                <button type="button" class="bg-option" data-bg="waves" disabled>🌊 Волны</button>
+                            </div>
+                            <input type="hidden" id="profileBg" value="default">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-pencil-alt"></i> О себе</label>
+                            <textarea id="profileBio" rows="3"
+                                placeholder="Расскажите о своём опыте в кибербезопасности..." disabled></textarea>
+                        </div>
+
+                        <!-- РЕФЕРАЛЬНАЯ СИСТЕМА (СТИЛЬНЫЙ БЛОК) -->
+                        <div class="referral-premium-block">
+                            <div class="section-title"><i class="fas fa-gift"></i> Реферальная система</div>
+
+                            <div class="referral-code-row">
+                                <div class="code-label"><i class="fas fa-ticket-alt"></i> Ваш код</div>
+                                <div class="code-display">
+                                    <code id="referralCodeDisplay">CPY72K</code>
+                                    <button id="copyReferralCodeBtn" class="small-btn premium-btn"><i
+                                            class="fas fa-copy"></i> Копировать</button>
+                                </div>
+                            </div>
+
+                            <div class="referral-link-row">
+                                <div class="code-label"><i class="fas fa-link"></i> Реферальная ссылка</div>
+                                <div class="link-display">
+                                    <code id="referralLinkDisplay">https://...</code>
+                                    <button id="copyReferralLinkBtn" class="small-btn"><i class="fas fa-share-alt"></i>
+                                        Копировать</button>
+                                </div>
+                                <small><i class="fas fa-info-circle"></i> Друг получит +50 монет по вашей ссылке</small>
+                            </div>
+
+                            <div class="referral-activate-row">
+                                <div class="code-label"><i class="fas fa-user-plus"></i> Введите чужой код</div>
+                                <div class="activate-input-group">
+                                    <input type="text" id="referralCodeInput" placeholder="Например, ABC123"
+                                        maxlength="20">
+                                    <button id="activateReferralBtn" class="small-btn"><i class="fas fa-check"></i>
+                                        Активировать</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- СТАТИСТИКА: МОНЕТЫ, ОЧКИ, СЕРИЯ (ПРЕМИУМ КАРТОЧКИ) -->
+                        <div class="stats-premium-grid">
+                            <div class="stat-premium-card coins">
+                                <div class="stat-icon"><i class="fas fa-coins"></i></div>
+                                <div class="stat-content">
+                                    <span class="stat-label">Монеты</span>
+                                    <span class="stat-value" id="coinsCount">0</span>
+                                </div>
+                                <div class="stat-badge">💰</div>
+                            </div>
+                            <div class="stat-premium-card score">
+                                <div class="stat-icon"><i class="fas fa-star"></i></div>
+                                <div class="stat-content">
+                                    <span class="stat-label">Очки</span>
+                                    <span class="stat-value" id="scoreCount">0</span>
+                                </div>
+                                <div class="stat-badge">⭐</div>
+                            </div>
+                            <div class="stat-premium-card streak">
+                                <div class="stat-icon"><i class="fas fa-fire"></i></div>
+                                <div class="stat-content">
+                                    <span class="stat-label">Серия</span>
+                                    <span class="stat-value" id="streakDays">0</span>
+                                </div>
+                                <div class="stat-badge">🔥</div>
+                            </div>
+                        </div>
+                        <p class="hint-premium-note"><i class="fas fa-lightbulb"></i> Монеты можно тратить на подсказки
+                            в уровнях</p>
+
+                        <div class="profile-buttons">
+                            <button id="editProfileBtn" class="edit-profile-btn"><i class="fas fa-edit"></i>
+                                Редактировать</button>
+                            <button id="saveProfileBtn" class="save-profile-btn"
+                                style="display: none;">Сохранить</button>
+                            <button id="cancelProfileBtn" class="cancel-profile-btn"
+                                style="display: none;">Отменить</button>
+                        </div>
+                        <div class="logout-wrapper">
+                            <button id="logoutProfileBtn" class="logout-profile-btn"><i class="fas fa-sign-out-alt"></i>
+                                Выйти из аккаунта</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- ========== ОБУЧЕНИЕ ========== -->
+            <div id="learn" class="tab-content">
+                <section class="learn-block">
+                    <h3><i class="fas fa-exclamation-circle"></i> Актуальность темы</h3>
+                    <p>Тема остаётся актуальной из-за массового использования соцсетей, постоянного совершенствования
+                        методов мошенничества, серьёзных последствий для жертв и недостаточной защищённости
+                        пользователей. Знание способов кражи аккаунтов и методов защиты — необходимый навык в
+                        современном цифровом мире.</p>
+                </section>
+                <section class="learn-block">
+                    <h3><i class="fas fa-history"></i> Эра кражи аккаунтов: краткая история</h3>
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-year">1990-е</div>
+                            <div class="timeline-desc">Появление компьютерных вирусов (Melissa, ILOVEYOU), уязвимостей в
+                                ПО, первые риски для учётных записей.</div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-year">2000-е</div>
+                            <div class="timeline-desc">Рост числа пользователей, черви и трояны (MyDoom). Первые кражи
+                                аккаунтов в банках, соцсетях и email. Появление фишинга и фейковых сайтов.</div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-year">2010-е — настоящее время</div>
+                            <div class="timeline-desc">Уязвимости IoT (Mirai), атаки-вымогатели (WannaCry),
+                                автоматизация фишинга с ИИ, кража аккаунтов мессенджеров, теневой рынок учётных данных.
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section class="learn-block">
+                    <h3><i class="fas fa-user-secret"></i> Кто такие мошенники?</h3>
+                    <p>Мошенники — это люди, которые специально обманывают других, чтобы получить выгоду. Они используют
+                        <strong>социальную инженерию</strong>.
+                    </p>
+                    <ul>
+                        <li><i class="fas fa-check-circle"></i> <strong>Планирование</strong> — чёткая цель.</li>
+                        <li><i class="fas fa-check-circle"></i> <strong>Обман</strong> — притворяются банкирами,
+                            друзьями.</li>
+                        <li><i class="fas fa-check-circle"></i> <strong>Манипуляции</strong> — давят на эмоции.</li>
+                        <li><i class="fas fa-check-circle"></i> <strong>Нарушение закона</strong> — их действия
+                            преступны.</li>
+                    </ul>
+                </section>
+                <section class="learn-block">
+                    <h3><i class="fas fa-laptop-code"></i> Основные способы взлома аккаунтов</h3>
+                    <div class="methods-grid">
+                        <div class="method-card"><i class="fas fa-envelope-open-text"></i>
+                            <h4>Фишинг</h4>
+                            <p>Поддельные письма, сайты с просьбой ввести пароль.</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-key"></i>
+                            <h4>Брутфорс</h4>
+                            <p>Программный подбор пароля.</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-wifi"></i>
+                            <h4>Перехват сессии</h4>
+                            <p>Кража cookie через небезопасные сети.</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-phone-alt"></i>
+                            <h4>Вишинг</h4>
+                            <p>Звонки от «службы поддержки».</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-sim-card"></i>
+                            <h4>SIM-своппинг</h4>
+                            <p>Кража номера телефона для перехвата SMS.</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-qrcode"></i>
+                            <h4>QR-фишинг</h4>
+                            <p>Поддельные QR-коды, ведущие на фишинговые сайты.</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-video"></i>
+                            <h4>Дипфейки</h4>
+                            <p>Поддельные голос/видео для обмана.</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-mobile-alt"></i>
+                            <h4>Вредоносные приложения</h4>
+                            <p>Программы, крадущие данные.</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-phone-slash"></i>
+                            <h4>Спуфинг</h4>
+                            <p>Подмена номера для доверия.</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-puzzle-piece"></i>
+                            <h4>Кража сессии через расширения</h4>
+                            <p>Вредоносные расширения браузера.</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-keyboard"></i>
+                            <h4>Кейлоггеры</h4>
+                            <p>Программы, записывающие нажатия клавиш.</p>
+                        </div>
+                        <div class="method-card"><i class="fas fa-coins"></i>
+                            <h4>Криптоджекинг</h4>
+                            <p>Скрытое использование ресурсов ПК для майнинга.</p>
+                        </div>
+                    </div>
+                </section>
+                <section class="learn-block">
+                    <h3><i class="fas fa-shield-alt"></i> Как защититься: 12 главных правил</h3>
+                    <div class="protection-grid">
+                        <div class="protection-card"><i class="fas fa-envelope-open-text"></i>
+                            <h4>Фишинг</h4>
+                            <p>Не переходите по ссылкам, проверяйте адрес.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-key"></i>
+                            <h4>Брутфорс</h4>
+                            <p>Длинные уникальные пароли, менеджер паролей.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-wifi"></i>
+                            <h4>Перехват сессии</h4>
+                            <p>Используйте VPN, не заходите в важные аккаунты через общественный Wi‑Fi.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-phone-alt"></i>
+                            <h4>Вишинг</h4>
+                            <p>Кладёте трубку и перезваниваете сами.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-sim-card"></i>
+                            <h4>SIM-своппинг</h4>
+                            <p>Аутентификатор вместо SMS, PIN-код на SIM.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-qrcode"></i>
+                            <h4>QR-фишинг</h4>
+                            <p>Не сканируйте незнакомые QR-коды.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-video"></i>
+                            <h4>Дипфейки</h4>
+                            <p>Кодовые слова, перепроверка через другой канал.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-mobile-alt"></i>
+                            <h4>Вредоносные приложения</h4>
+                            <p>Устанавливайте из официальных магазинов.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-phone-slash"></i>
+                            <h4>Спуфинг</h4>
+                            <p>Не доверяйте определителю номера.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-puzzle-piece"></i>
+                            <h4>Расширения</h4>
+                            <p>Только проверенные расширения.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-keyboard"></i>
+                            <h4>Кейлоггеры</h4>
+                            <p>Антивирус, экранная клавиатура для паролей.</p>
+                        </div>
+                        <div class="protection-card"><i class="fas fa-coins"></i>
+                            <h4>Криптоджекинг</h4>
+                            <p>Блокировщики скриптов, обновляйте браузер.</p>
+                        </div>
+                    </div>
+                </section>
+                <section class="learn-block">
+                    <h3><i class="fas fa-user-friends"></i> Кто чаще всего становится жертвой?</h3>
+                    <ul class="big-list">
+                        <li><i class="fas fa-check-circle"></i> Использует <strong>один и тот же пароль</strong> везде.
+                        </li>
+                        <li><i class="fas fa-check-circle"></i> Не включает <strong>2FA</strong>.</li>
+                        <li><i class="fas fa-check-circle"></i> Переходит по <strong>подозрительным ссылкам</strong>.
+                        </li>
+                        <li><i class="fas fa-check-circle"></i> Придумывает <strong>простые пароли</strong>.</li>
+                        <li><i class="fas fa-check-circle"></i> Записывает пароли на <strong>стикеры</strong>.</li>
+                        <li><i class="fas fa-check-circle"></i> Входит в аккаунты через <strong>бесплатный Wi-Fi без
+                                VPN</strong>.</li>
+                        <li><i class="fas fa-check-circle"></i> Устанавливает <strong>любые расширения</strong>.</li>
+                    </ul>
+                    <div class="tip-box">
+                        <h2><i class="fas fa-lightbulb"></i> Совет для всех</h2>
+                        <ul class="tips-compact">
+                            <li><i class="fas fa-key"></i> <strong>Держите пароли в секрете:</strong> заведите себе
+                                надежного помощника — менеджер паролей.</li>
+                            <li><i class="fas fa-lock"></i> <strong>Будьте вдвойне внимательны:</strong> добавьте
+                                двухфакторную аутентификацию.</li>
+                            <li><i class="fas fa-fish"></i> <strong>Не ведитесь на уловки мошенников:</strong>
+                                остерегайтесь подозрительных ссылок.</li>
+                            <li><i class="fas fa-sync-alt"></i> <strong>Обновляйтесь вовремя:</strong> ставьте свежие
+                                версии программ.</li>
+                            <li><i class="fas fa-wifi"></i> <strong>Пользуйтесь защищённым соединением:</strong>
+                                включайте VPN.</li>
+                            <li><i class="fas fa-share-alt"></i> <strong>Делитесь информацией разумно:</strong> не
+                                выкладывайте личные данные.</li>
+                            <li><i class="fas fa-hdd"></i> <strong>Создавайте запасные копии файлов:</strong> регулярно
+                                копируйте важные файлы.</li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ========== УРОВНИ ========== -->
+            <div id="levels" class="tab-content">
+                <div class="levels-info">
+                    <i class="fas fa-lightbulb"></i>
+                    <div class="levels-info-text">
+                        <strong>Как проходить?</strong><br>
+                        Нажмите на кнопку уровня, чтобы начать испытание. Заблокированные уровни открываются после
+                        прохождения предыдущего.<br>
+                        <small>Каждый уровень имеет три степени сложности: лёгкий → средний → сложный.</small>
+                    </div>
+                </div>
+                <div id="levelsGrid" class="levels-grid"></div>
+                <div id="certificateSectionLevels" style="display: none; margin-top: 30px;">
+                    <button id="getCertificateBtnLevels" class="certificate-btn"><i class="fas fa-award"></i> Получить
+                        грамоту</button>
+                </div>
+            </div>
+
+            <!-- ========== ПРОГРЕСС ========== -->
+            <div id="progress" class="tab-content">
+                <div class="stats-container">
+                    <div class="overall-progress">
+                        <div class="progress-label">Общий прогресс</div>
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar-fill" id="overallProgressFill" style="width: 0%;">0%</div>
+                        </div>
+                        <div class="progress-stats" id="overallStats">0 из 36 уровней</div>
+                    </div>
+                    <!-- РАНГ И ПРОКАЧКА -->
+                    <div class="rank-premium-block">
+                        <div class="section-title"><i class="fas fa-medal"></i> Ранг и прокачка</div>
+                        <div class="rank-header">
+                            <span id="userRankDisplay">🟢 Новичок</span>
+                        </div>
+                        <div class="rank-progress-wrapper">
+                            <div class="rank-progress-bar">
+                                <div class="rank-progress-fill" id="rankProgressFill" style="width: 0%;">0/100</div>
+                            </div>
+                        </div>
+                        <p id="nextRankDisplay" style="margin-top: 10px; font-size: 0.9rem; opacity: 0.8;"></p>
+                    </div>
+                    <div class="methods-progress">
+                        <h3>Прогресс по темам</h3>
+                        <div id="methodsStats" class="methods-stats-grid"></div>
+                    </div>
+                    <button id="resetProgressBtn" class="reset-btn"><i class="fas fa-trash-alt"></i> Сбросить весь
+                        прогресс</button>
+                </div>
+                <div class="motivation-block bottom-motivation">
+                    <div class="motivation-icon">🏆</div>
+                    <div class="motivation-text">
+                        <div class="motivation-title">Вы — эксперт по кибербезопасности!</div>
+                        <div class="motivation-subtitle">Помните: двухфакторная аутентификация, менеджер паролей и
+                            осторожность — ваши главные союзники.</div>
+                    </div>
+                </div>
+                <div id="certificateSection" style="display: none; margin-top: 30px;">
+                    <button id="getCertificateBtn" class="certificate-btn"><i class="fas fa-award"></i> Получить
+                        грамоту</button>
+                </div>
+                <div style="margin-top: 20px;">
+                    <button id="shareProgressBtn" class="certificate-btn"><i class="fas fa-share-alt"></i> Поделиться
+                        прогрессом</button>
+                </div>
+            </div>
+
+            <!-- ========== ЛИДЕРЫ (исправленный блок) ========== -->
+            <div id="leaderboard" class="tab-content">
+                <div class="leaderboard-header">
+                    <div class="leaderboard-title">
+                        <i class="fas fa-trophy"></i>
+                        <h2>Таблица лидеров</h2>
+                    </div>
+                    <div class="leaderboard-controls">
+                        <div class="sort-group">
+                            <i class="fas fa-sort-amount-down-alt"></i>
+                            <select id="leaderboardSort">
+                                <option value="progress">🏆 По прогрессу</option>
+                                <option value="coins">💰 По монетам</option>
+                                <option value="streak">🔥 По серии</option>
+                                <option value="score">⭐ По очкам</option>
+                            </select>
+                        </div>
+                        <div class="limit-group">
+                            <i class="fas fa-list"></i>
+                            <select id="leaderboardLimit">
+                                <option value="10">Топ 10</option>
+                                <option value="25">Топ 25</option>
+                                <option value="50">Топ 50</option>
+                                <option value="0">Все игроки</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div id="leaderboardList" class="leaderboard-list">
+                    <div class="loading-state">
+                        <div class="loader"></div>
+                        <p>Загрузка таблицы лидеров...</p>
+                    </div>
+                </div>
+                <div class="leaderboard-footer">
+                    <div class="footer-stats">
+                        <span><i class="fas fa-sync-alt"></i> Обновляется при открытии вкладки</span>
+                        <span><i class="fas fa-chart-line"></i> Соревнуйтесь с друзьями!</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== О НАС ========== -->
+            <div id="about" class="tab-content">
+                <div class="about-container">
+                    <!-- Краткое описание -->
+                    <div class="about-section">
+                        <h2><i class="fas fa-shield-alt"></i> О проекте</h2>
+                        <p style="font-size: 1.1rem; line-height: 1.6;">
+                            🛡️ <strong>CyberGuard</strong> — это не просто игра, а ваш персональный
+                            <strong>тренажёр по кибербезопасности</strong>.
+                            <br><br>
+                            🎯 <strong>Наша миссия:</strong> в увлекательной форме научить вас противостоять фишингу,
+                            брутфорсу,
+                            социальной инженерии и другим угрозам цифрового мира.
+                            <br><br>
+                            👥 Проект разработан командой энтузиастов в 2026 году с целью сделать знания о безопасности
+                            доступными каждому.
+                        </p>
+                    </div>
+
+                    <!-- Инструкция -->
+                    <div class="about-section">
+                        <h2><i class="fas fa-life-ring"></i> Как играть</h2>
+                        <div class="help-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <strong>Авторизуйтесь</strong>
+                                <p>Войдите через Email или Google, чтобы сохранять прогресс в облаке.</p>
+                            </div>
+                        </div>
+                        <div class="help-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <strong>Проходите уровни</strong>
+                                <p>В разделе «Уровни» 36 кейсов по 12 темам кибербезопасности. Выбирайте правильные
+                                    ответы, зарабатывайте очки и открывайте новые уровни.</p>
+                            </div>
+                        </div>
+                        <div class="help-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <strong>Следите за прогрессом</strong>
+                                <p>Вкладка «Прогресс» покажет, сколько уровней пройдено и по каким темам.</p>
+                            </div>
+                        </div>
+                        <div class="help-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <strong>Получайте монеты и очки</strong>
+                                <p>За ежедневный вход и правильные ответы вы получаете монеты (можно тратить на
+                                    подсказки) и очки (растёт ваш ранг).</p>
+                            </div>
+                        </div>
+                        <div class="help-step">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <strong>Приглашайте друзей</strong>
+                                <p>В разделе «Аккаунт» есть реферальная система — делитесь кодом и получайте бонусы.</p>
+                            </div>
+                        </div>
+                        <div class="help-step">
+                            <div class="step-number">6</div>
+                            <div class="step-content">
+                                <strong>Соревнуйтесь</strong>
+                                <p>Таблица лидеров покажет лучших игроков по прогрессу, монетам и очкам.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Разработчики -->
+                    <div class="about-section">
+                        <h2><i class="fas fa-users"></i> Разработчики</h2>
+                        <div class="dev-cards">
+                            <div class="dev-card">
+                                <div class="dev-photo"><img src="images/savashkevich.jpg" alt="Савшкевич Александр"
+                                        style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">
+                                </div>
+                                <div class="dev-info">
+                                    <div class="dev-name">Савшкевич Александр</div>
+                                    <div class="dev-role">Автор, Full-stack разработчик</div>
+                                </div>
+                            </div>
+                            <div class="dev-card">
+                                <div class="dev-photo"><img src="images/sartakov.jpg" alt="Сартаков Вадим"
+                                        style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">
+                                </div>
+                                <div class="dev-info">
+                                    <div class="dev-name">Сартаков Вадим</div>
+                                    <div class="dev-role">Тестирование, планировщик</div>
+                                </div>
+                            </div>
+                            <div class="dev-card">
+                                <div class="dev-photo"><img src="images/mironov.jpg" alt="Миронов Александр"
+                                        style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">
+                                </div>
+                                <div class="dev-info">
+                                    <div class="dev-name">Миронов Александр</div>
+                                    <div class="dev-role">Дизайнер, Frontend-разработчик</div>
+                                </div>
+                            </div>
+                            <div class="dev-card">
+                                <div class="dev-photo"><img src="images/lukutin.jpg" alt="Лукутин Александр"
+                                        style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">
+                                </div>
+                                <div class="dev-info">
+                                    <div class="dev-name">Лукутин Александр</div>
+                                    <div class="dev-role">Анализ, сбор данных</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Firebase SDK -->
+            <script type="module">
+                import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+                import {
+                    getAuth,
+                    signInAnonymously,
+                    signInWithEmailAndPassword,
+                    createUserWithEmailAndPassword,
+                    onAuthStateChanged,
+                    linkWithCredential,
+                    EmailAuthProvider,
+                    sendSignInLinkToEmail,
+                    isSignInWithEmailLink,
+                    signInWithEmailLink,
+                    GoogleAuthProvider,
+                    signInWithPopup,
+                    OAuthProvider,
+                    GithubAuthProvider,
+                    RecaptchaVerifier,           // ← добавить
+                    signInWithPhoneNumber
+                } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+                import { getFirestore, doc, setDoc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+                const firebaseConfig = {
+                    apiKey: "AIzaSyDQNmD4IbwklDbZO8z7154mSXWdF8Ws42o",
+                    authDomain: "cyberguard-bc32f.firebaseapp.com",
+                    projectId: "cyberguard-bc32f",
+                    storageBucket: "cyberguard-bc32f.firebasestorage.app",
+                    messagingSenderId: "356142167644",
+                    appId: "1:356142167644:web:4672252ba5c44cca4d1899"
+                };
+
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+
+                window.auth = auth;
+                window.db = db;
+                window.signInAnonymously = signInAnonymously;
+                window.signInWithEmailAndPassword = signInWithEmailAndPassword;
+                window.createUserWithEmailAndPassword = createUserWithEmailAndPassword;
+                window.onAuthStateChanged = onAuthStateChanged;
+                window.linkWithCredential = linkWithCredential;
+                window.EmailAuthProvider = EmailAuthProvider;
+                window.sendSignInLinkToEmail = sendSignInLinkToEmail;
+                window.isSignInWithEmailLink = isSignInWithEmailLink;
+                window.signInWithEmailLink = signInWithEmailLink;
+                window.GoogleAuthProvider = GoogleAuthProvider;
+                window.signInWithPopup = signInWithPopup;
+                window.RecaptchaVerifier = RecaptchaVerifier;
+                window.signInWithPhoneNumber = signInWithPhoneNumber;
+                window.OAuthProvider = OAuthProvider;
+                window.GithubAuthProvider = GithubAuthProvider;
+                window.doc = doc;
+                window.setDoc = setDoc;
+                window.getDoc = getDoc;
+                window.updateDoc = updateDoc;
+
+                console.log("Firebase инициализирован (Email Link ready)");
+            </script>
+
+            <!-- Модальное окно входа -->
+            <div id="authModal" class="modal">
+                <div class="modal-content auth-modal-content">
+                    <div class="auth-header">
+                        <i class="fas fa-shield-alt auth-icon"></i>
+                        <h3>Вход в CyberGuard</h3>
+                        <p>Введите ваш email — мы пришлём ссылку для входа</p>
+                    </div>
+                    <div class="auth-form">
+                        <div class="input-group">
+                            <i class="fas fa-envelope"></i>
+                            <input type="email" id="authEmail" placeholder="Email" autocomplete="off">
+                        </div>
+                        <button id="sendSignInLinkBtn" class="auth-btn login-btn">Отправить ссылку для входа</button>
+                        <div class="auth-divider">или</div>
+                        <button class="social-provider-btn google-btn" id="googleLoginBtn">
+                            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+                            <span>Войти через Google</span>
+                            <small class="auth-security-note">🔒 Ссылка придёт на почту. Без пароля — безопасно и
+                                просто.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Остальные модальные окна -->
+            <div id="welcomeModal" class="modal welcome-modal">
+                <div class="modal-content welcome-content">
+                    <div class="welcome-glow"></div>
+                    <div class="welcome-icon">🛡️</div>
+                    <h1>CyberGuard 1.0</h1>
+                    <p class="welcome-subtitle">КИБЕРБЕЗОПАСНОСТЬ ДЛЯ КАЖДОГО</p>
+                    <p>Обучающая игра по защите аккаунтов в соцсетях.</p>
+                    <button id="welcomeBtn" class="welcome-btn">Начать защиту <i
+                            class="fas fa-arrow-right"></i></button>
+                    <div class="welcome-particles"></div>
+                </div>
+            </div>
+            <div id="levelModal" class="modal level-modal">
+                <div class="modal-content level-content"><span class="close-level">&times;</span>
+                    <h3 id="levelTitle">Заголовок</h3>
+                    <div id="levelScenario" class="level-scenario"></div>
+                    <div id="levelOptions" class="level-options"></div>
+                    <div id="levelFeedback" class="level-feedback"></div>
+                    <button id="levelNextBtn" class="level-next-btn" style="display: none;">Далее</button>
+                    <div id="levelFeedback" class="level-feedback"></div>
+                    <!-- БЛОК ПОДСКАЗОК (ДОБАВИТЬ) -->
+                    <div class="hint-shop"
+                        style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; flex-wrap: wrap; gap: 10px;">
+                        <button id="buyHintBtn" class="hint-buy-btn"
+                            style="background: #f39c12; border: none; padding: 8px 16px; border-radius: 40px; font-weight: bold; cursor: pointer;">
+                            <i class="fas fa-lightbulb"></i> Купить подсказку (15 монет)
+                        </button>
+                        <div id="hintMessage" class="hint-message"
+                            style="font-size: 0.85rem; color: #fbbf24; max-width: 60%;">
+                        </div>
+                    </div>
+                    <button id="levelNextBtn" class="level-next-btn" style="display: none;">Далее</button>
+                </div>
+            </div>
+            <div id="resetConfirmModal" class="modal reset-modal">
+                <div class="modal-content reset-content">
+                    <div class="reset-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                    <h3>Вы уверены, что хотите сбросить весь прогресс?</h3>
+                    <p>Все пройденные уровни будут закрыты.</p>
+                    <div class="reset-buttons">
+                        <button id="confirmResetBtn" class="confirm-reset-btn">Да, сбросить</button>
+                        <button id="cancelResetBtn" class="cancel-reset-btn">Отмена</button>
+                    </div>
+                </div>
+            </div>
+            <div id="certificateModal" class="modal certificate-modal">
+                <div class="modal-content certificate-content"><span class="close-certificate">&times;</span>
+                    <div id="certificatePreview" class="certificate-preview"></div>
+                    <button id="downloadCertificateBtn" class="download-cert-btn"><i class="fas fa-download"></i>
+                        Скачать
+                        грамоту (PNG)</button>
+                </div>
+            </div>
+            <div id="securityModal" class="modal security-modal">
+                <div class="modal-content security-content"><span class="close-security">&times;</span>
+                    <h2><i class="fas fa-shield-alt"></i> О безопасности данных</h2>
+                    <div class="security-text">
+                        <p>Все данные, которые вы сохраняете (прогресс, имя, аватар, настройки), хранятся <strong>только
+                                на
+                                вашем устройстве</strong> в локальном хранилище браузера (<code>localStorage</code>).
+                        </p>
+                        <p>Никакая информация <strong>не отправляется на сервер</strong> и не передаётся третьим лицам.
+                        </p>
+                        <p>При очистке истории браузера или кэша данные могут быть удалены.</p>
+                        <p><i class="fas fa-lock"></i> <strong>Ваша конфиденциальность — наш приоритет.</strong></p>
+                    </div>
+                    <button class="security-close-btn">Закрыть</button>
+                </div>
+            </div>
+            <div id="confirmLogoutModal" class="modal confirm-logout-modal">
+                <div class="modal-content confirm-logout-content">
+                    <div class="confirm-icon"><i class="fas fa-question-circle"></i></div>
+                    <h3>Выйти из аккаунта?</h3>
+                    <p>Вы уверены, что хотите выйти? Все несохранённые данные могут быть потеряны.</p>
+                    <div class="confirm-buttons">
+                        <button id="confirmLogoutBtn" class="confirm-logout-yes">Да, выйти</button>
+                        <button id="cancelLogoutBtn" class="confirm-logout-no">Отмена</button>
+                    </div>
+                </div>
+            </div>
+            <div id="glossaryModal" class="modal glossary-modal">
+                <div class="modal-content glossary-content"><span class="close-glossary">&times;</span>
+                    <h3 id="glossaryTitle">Термин</h3>
+                    <p id="glossaryText">Описание...</p>
+                </div>
+            </div>
+            <div id="authRequiredModal" class="modal auth-required-modal">
+                <div class="modal-content auth-required-content">
+                    <div class="auth-required-icon">🔒</div>
+                    <h3>Доступ ограничен</h3>
+                    <p>Для прохождения обучения и доступа ко всем разделам необходимо <strong>зарегистрироваться или
+                            войти</strong> в аккаунт.</p>
+                    <div class="auth-required-buttons">
+                        <button id="authRequiredLoginBtn" class="auth-btn login-btn">Войти</button>
+                        <button id="authRequiredRegisterBtn" class="auth-btn register-btn">Зарегистрироваться</button>
+                    </div>
+                </div>
+            </div>
+
+            <script src="script.js"></script>
+            <!-- Модальное окно ошибки лимита писем -->
+            <div id="quotaExceededModal" class="modal quota-modal">
+                <div class="modal-content quota-content">
+                    <div class="quota-icon">
+                        <i class="fas fa-hourglass-half"></i>
+                    </div>
+                    <h3>⚠️ Дневной лимит исчерпан</h3>
+                    <p>Вы превысили лимит на отправку писем.</p>
+                    <p>Пожалуйста, воспользуйтесь входом через <strong>Google</strong> или повторите попытку
+                        <strong>позже
+                        </strong>.
+                    </p>
+                    <div class="quota-buttons">
+                        <button id="closeQuotaModal" class="modal-btn modal-btn-primary">Понятно</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Модальное окно подтверждения смены роли -->
+            <div id="roleConfirmModal" class="modal">
+                <div class="modal-content confirm-role-content">
+                    <div class="confirm-icon"><i class="fas fa-user-tag"></i></div>
+                    <h3 id="roleConfirmTitle">Сменить роль пользователя?</h3>
+                    <p id="roleConfirmMessage">Вы уверены, что хотите изменить роль?</p>
+                    <div class="confirm-buttons">
+                        <button id="roleConfirmYesBtn" class="confirm-yes">Да</button>
+                        <button id="roleConfirmNoBtn" class="confirm-no">Отмена</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Модальное окно ввода количества монет -->
+            <div id="coinsInputModal" class="modal">
+                <div class="modal-content coins-input-content">
+                    <div class="confirm-icon"><i class="fas fa-coins"></i></div>
+                    <h3>Редактирование монет</h3>
+                    <p id="coinsInputUserLabel">Пользователь</p>
+                    <div class="input-group">
+                        <i class="fas fa-coins"></i>
+                        <input type="number" id="coinsInputField" placeholder="Количество монет" min="0" step="1"
+                            value="0">
+                    </div>
+                    <div class="confirm-buttons" style="margin-top: 25px;">
+                        <button id="coinsInputSaveBtn" class="confirm-yes">Сохранить</button>
+                        <button id="coinsInputCancelBtn" class="confirm-no">Отмена</button>
+                    </div>
+                </div>
+            </div>
+</body>
+
+</html>
